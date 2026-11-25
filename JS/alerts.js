@@ -56,7 +56,6 @@ document.addEventListener('DOMContentLoaded', async function () {
                             <div class="alert-detail"><span class="alert-detail-label">Statut</span><span class="alert-detail-value">${a.statut}</span></div>
                         </div>
                         <div class="alert-card-actions" style="display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap;">
-                            <button type="button" class="btn-secondary btn-alert-map" data-alert-id="${alertId}" data-matricule="${encodeURIComponent(matricule)}">Mapper</button>
                             <button type="button" class="btn-danger btn-alert-delete" data-alert-id="${alertId}" data-matricule="${matricule}">Supprimer</button>
                         </div>
                     </div>
@@ -71,15 +70,6 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 
     container.addEventListener('click', async (event) => {
-        const mapButton = event.target.closest('.btn-alert-map');
-        if (mapButton) {
-            const matricule = mapButton.dataset.matricule;
-            if (matricule) {
-                window.location.href = `admin-map.html?matricule=${matricule}`;
-            }
-            return;
-        }
-
         const deleteButton = event.target.closest('.btn-alert-delete');
         if (!deleteButton) return;
 

@@ -41,10 +41,6 @@
                     <span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 16 1.5-6h11L19 16M4 16h16v3H4zM7 19v1M17 19v1M7 13h10"/></svg></span>
                     Véhicules
                 </a>
-                <a href="admin-map.html" class="sidebar-link">
-                    <span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18 3 20V6l6-2 6 2 6-2v14l-6 2-6-2Zm0-14v14m6-12v14"/></svg></span>
-                    Carte GPS
-                </a>
                 <a href="admin-pvs.html" class="sidebar-link">
                     <span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6zM14 3v4h4M9 12h6M9 16h6"/></svg></span>
                     Procès-verbaux
@@ -65,6 +61,8 @@
                     <span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span>
                     Journal d'audit
                 </a>
+                <a href="admin-iot.html" class="sidebar-link"><span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8m12.8 0a9 9 0 0 0 0-12.8M8.4 8.4a5 5 0 0 0 0 7.2m7.2 0a5 5 0 0 0 0-7.2"/></svg></span>Infrastructure IoT</a>
+                <a href="admin-blacklist.html" class="sidebar-link"><span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8 8l8 8M16 8l-8 8"/></svg></span>Véhicules Volés (Blacklist)</a>
             </nav>
         </aside>
 
@@ -92,22 +90,22 @@
             <div class="stats-grid users-stats-grid">
                 <div class="stat-card animate-fade-in-up delay-1">
                     <div class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></div>
-                    <div class="stat-number" data-audit-stat="total">0</div>
+                    <div class="stat-number" data-audit-stat="total">—</div>
                     <div class="stat-label">Total actions</div>
                 </div>
                 <div class="stat-card animate-fade-in-up delay-2">
                     <div class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20"/></svg></div>
-                    <div class="stat-number" data-audit-stat="today">0</div>
+                    <div class="stat-number" data-audit-stat="today">—</div>
                     <div class="stat-label">Aujourd'hui</div>
                 </div>
                 <div class="stat-card animate-fade-in-up delay-3">
                     <div class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg></div>
-                    <div class="stat-number" data-audit-stat="modifications">0</div>
+                    <div class="stat-number" data-audit-stat="modifications">—</div>
                     <div class="stat-label">Modifications</div>
                 </div>
                 <div class="stat-card animate-fade-in-up delay-4">
                     <div class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></div>
-                    <div class="stat-number" data-audit-stat="deletions">0</div>
+                    <div class="stat-number" data-audit-stat="deletions">—</div>
                     <div class="stat-label">Suppressions</div>
                 </div>
             </div>
@@ -115,26 +113,16 @@
             <div class="search-bar">
                 <div class="search-field">
                     <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg></span>
-                    <input type="text" placeholder="Rechercher par utilisateur, action, détails..." class="search-input">
+                    <input id="audit-search" type="text" placeholder="Rechercher par utilisateur, action, détails..." class="search-input">
                 </div>
-                <select class="filter-select">
+                <select id="audit-user-filter" class="filter-select">
                     <option value="">Tous les utilisateurs</option>
                 </select>
-                <select class="filter-select">
+                <select id="audit-action-filter" class="filter-select">
                     <option value="">Toutes les actions</option>
-                    <option value="login">LOGIN</option>
-                    <option value="create">CREATE</option>
-                    <option value="update">UPDATE</option>
-                    <option value="delete">DELETE</option>
-                    <option value="view">VIEW</option>
                 </select>
-                <select class="filter-select">
+                <select id="audit-entity-filter" class="filter-select">
                     <option value="">Toutes les entités</option>
-                    <option value="user">USER</option>
-                    <option value="vehicle">VEHICLE</option>
-                    <option value="document">DOCUMENT</option>
-                    <option value="cession">CESSION</option>
-                    <option value="alert">ALERT</option>
                 </select>
             </div>
 
@@ -147,10 +135,9 @@
                             <th>Action</th>
                             <th>Entité</th>
                             <th>Détails</th>
-                            <th>Adresse IP</th>
                         </tr>
                     </thead>
-                    <tbody></tbody>
+                    <tbody id="audit-table-body" aria-live="polite" aria-busy="true"></tbody>
                 </table>
             </div>
 

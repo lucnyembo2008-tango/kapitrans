@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="logokapitrans.png">
+    <title>KAPITRANS — Véhicules volés (Blacklist)</title>
+    <script type="module" src="JS/theme.js"></script>
+    <link rel="stylesheet" href="CSS/style.css">
+</head>
+<body class="admin-body admin-blacklist-page">
+    <header class="main-header">
+        <div class="logo-container">
+            <button class="menu-toggle" type="button" aria-label="Afficher les onglets" aria-controls="admin-sidebar" aria-expanded="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            <img src="logokapitrans.png" alt="Logo KapiTrans" class="logo">
+            <span class="logo-text">KAPITRANS</span>
+        </div>
+        <div class="admin-info">
+            <span class="admin-badge">Admin</span>
+            <span class="admin-name">kapitrans controle</span>
+            <a href="login.html" class="btn-logout">Déconnexion</a>
+        </div>
+    </header>
+
+    <div class="admin-layout">
+        <aside id="admin-sidebar" class="sidebar">
+            <div class="sidebar-brand">
+                <img src="logokapitrans.png" alt="Logo KapiTrans" class="sidebar-logo">
+                <span>KAPITRANS</span>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="admin-dashboard.html" class="sidebar-link"><span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 16v-4M12 16V8M16 16v-7M20 16v-4"/></svg></span>Tableau de bord</a>
+                <a href="admin-users.html" class="sidebar-link"><span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3.5 19c.5-3 2.4-4.5 5.5-4.5s5 1.5 5.5 4.5M14 15c3.5-1 6 .6 6.5 3.5"/></svg></span>Utilisateurs</a>
+                <a href="admin-vehicles.html" class="sidebar-link"><span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 16 1.5-6h11L19 16M4 16h16v3H4zM7 19v1M17 19v1M7 13h10"/></svg></span>Véhicules</a>
+                <a href="admin-pvs.html" class="sidebar-link"><span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6zM14 3v4h4M9 12h6M9 16h6"/></svg></span>Procès-verbaux</a>
+                <a href="admin-documents.html" class="sidebar-link"><span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6zM14 3v4h4M9 12h6M9 16h6"/></svg></span>Documents</a>
+                <a href="admin-cessions.html" class="sidebar-link"><span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h12l-3-3M20 16H8l3 3"/></svg></span>Cessions</a>
+                <a href="admin-alerts.html" class="sidebar-link"><span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span>Alertes</a>
+                <a href="admin-audit.html" class="sidebar-link"><span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span>Journal d'audit</a>
+                <a href="admin-iot.html" class="sidebar-link"><span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8m12.8 0a9 9 0 0 0 0-12.8"/></svg></span>Infrastructure IoT</a>
+                <a href="admin-blacklist.html" class="sidebar-link active" aria-current="page"><span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8 8l8 8M16 8l-8 8"/></svg></span>Véhicules Volés (Blacklist)</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Véhicules Volés (Blacklist)</h1>
+                    <p class="page-subtitle">Véhicules signalés comme volés ou associés à des impayés.</p>
+                </div>
+            </div>
+            <section class="blacklist-panel" aria-labelledby="blacklist-title">
+                <div class="blacklist-panel-heading">
+                    <div>
+                        <p class="blacklist-kicker">SURVEILLANCE DU PARC AUTOMOBILE</p>
+                        <h2 id="blacklist-title">Véhicules signalés</h2>
+                    </div>
+                    <span class="blacklist-source-tag">REGISTRE DGI</span>
+                </div>
+                <p id="blacklist-feedback" class="blacklist-feedback" role="status" aria-live="polite" hidden></p>
+                <div class="blacklist-table-wrap">
+                    <table class="blacklist-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Plaque</th>
+                                <th scope="col">Marque</th>
+                                <th scope="col">Motif</th>
+                                <th scope="col">Statut</th>
+                                <th scope="col">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="blacklist-vehicle-list" aria-live="polite"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script type="module" src="JS/sidebar.js"></script>
+    <script type="module" src="JS/blacklist.js"></script>
+</body>
+</html>

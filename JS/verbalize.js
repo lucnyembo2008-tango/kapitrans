@@ -1,20 +1,18 @@
 ﻿import { db } from './firebase.js';
-import { logAudit } from './audit-log.js';
-import { addDoc, collection, doc, getDocs, query, setDoc, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { logAction } from './audit-log.js';
+import { addDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 document.addEventListener('DOMContentLoaded', async function () {
     const form = document.getElementById('verbalize-form');
     if (!form) return;
 
-    function getCurrentUserName() {
+    function getCurrentUser() {
         try {
-            const user = JSON.parse(localStorage.getItem('kapitrans-user') || 'null');
-            if (user?.nom) return user.nom;
-            if (user?.email) return user.email.split('@')[0];
+            return JSON.parse(localStorage.getItem('kapitrans-user') || 'null');
         } catch (error) {
             console.warn('Impossible de lire le profil de l’agent.', error);
         }
-        return 'Agent';
+        return null;
     }
 
     const urlParams = new URLSearchParams(window.location.search);
@@ -29,10 +27,15 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     try {
         if (matricule) {
-            const vehicleSnapshot = await getDocs(query(collection(db, 'vehicles'), where('matricule', '==', matricule)));
-            if (!vehicleSnapshot.empty) {
-                const vehicle = vehicleSnapshot.docs[0].data();
-                vehicleData = vehicle;
+            const normalizedMatricule = matricule.trim().toUpperCase().replace(/\s+/g, '');
+            const vehicleSnapshot = await getDocs(collection(db, 'vehicules_dgi'));
+            const vehicleDocument = vehicleSnapshot.docs.find((snapshot) => {
+                const vehicle = snapshot.data();
+                return String(vehicle.plaque || vehicle.matricule || '').trim().toUpperCase().replace(/\s+/g, '') === normalizedMatricule;
+            });
+            if (vehicleDocument) {
+                const vehicle = vehicleDocument.data();
+                vehicleData = { ...vehicle, matricule: vehicle.plaque || vehicle.matricule };
                 const marqueEl = document.getElementById('verbalize-marque');
                 const ownerEl = document.getElementById('verbalize-proprietaire');
                 if (marqueEl) marqueEl.textContent = [vehicle.marque, vehicle.modele].filter(Boolean).join(' ') || '—';
@@ -46,56 +49,51 @@ document.addEventListener('DOMContentLoaded', async function () {
     form.addEventListener('submit', async function (e) {
         e.preventDefault();
 
-        const motif = document.getElementById('motif').value;
-        const montant = document.getElementById('montant').value.trim();
-        const zone = document.getElementById('zone').value.trim();
+        const motif = document.getElementById('motif').value.trim();
+        const montant = Number(document.getElementById('montant').value);
         const dateInfraction = dateInput?.value || new Date().toISOString().split('T')[0];
-        const observations = document.getElementById('observations').value.trim();
 
-        if (!motif || !montant) {
+        if (!motif || !Number.isFinite(montant) || montant <= 0) {
             alert('❌ Veuillez remplir le motif et le montant.');
             return;
         }
 
         try {
-            const agentName = getCurrentUserName();
-            const pvReference = doc(collection(db, 'pvs'));
-            const numeroPv = `PV-${dateInfraction.replace(/-/g, '')}-${pvReference.id.slice(0, 6).toUpperCase()}`;
-            const dateCreation = new Date().toISOString();
+            const currentUser = getCurrentUser();
+            if (currentUser?.role !== 'AGENT' || !currentUser.uid) {
+                alert('❌ Seul un agent de contrôle connecté peut créer une amende.');
+                return;
+            }
+            if (!matricule || !vehicleData) {
+                alert('❌ Le véhicule doit être trouvé dans le registre DGI avant de créer une amende.');
+                return;
+            }
 
-            await setDoc(pvReference, {
-                numeroPv: numeroPv,
-                matricule: matricule,
-                vehicule: vehicleData ? [vehicleData.marque, vehicleData.modele].filter(Boolean).join(' ') : '',
-                marque: vehicleData?.marque || '',
-                modele: vehicleData?.modele || '',
-                motif: motif,
-                montant: montant,
-                zone: zone,
-                dateInfraction: dateInfraction,
-                observations: observations,
-                agent: agentName,
-                dateCreation: dateCreation,
-                statut: 'verbalise'
+            const amendeReference = await addDoc(collection(db, 'amendes'), {
+                plaque: vehicleData.plaque || vehicleData.matricule || matricule,
+                motif,
+                montant,
+                statut: 'impayée',
+                date: dateInfraction,
+                agent_id: currentUser.uid
             });
-            await logAudit({
-                actionType: 'create',
-                action: 'Création',
-                entite: 'Procès-verbal',
-                details: `${numeroPv} — ${matricule} — ${motif} — ${montant} FC`
-            });
+            await logAction(
+                'Création',
+                'Amende',
+                `${amendeReference.id} — ${matricule} — ${motif} — ${montant} FC`
+            );
 
             await addDoc(collection(db, 'alerts'), {
                 matricule: matricule,
                 type: 'controle',
                 gravite: 'critique',
-                message: 'PV dressé : ' + motif,
-                agent: agentName,
+                message: 'Amende dressée : ' + motif,
+                agent: currentUser.nom || currentUser.email || 'Agent',
                 date: new Date().toISOString(),
                 statut: 'nouvelle'
             });
 
-            alert('✅ PV enregistré avec succès !');
+            alert('✅ Amende enregistrée avec succès !');
             window.location.href = 'agent-history.html';
 
         } catch (error) {

@@ -46,10 +46,6 @@
                     <span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 16 1.5-6h11L19 16M4 16h16v3H4zM7 19v1M17 19v1M7 13h10"/></svg></span>
                     Véhicules
                 </a>
-                <a href="admin-map.html" class="sidebar-link">
-                    <span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18 3 20V6l6-2 6 2 6-2v14l-6 2-6-2Zm0-14v14m6-12v14"/></svg></span>
-                    Carte GPS
-                </a>
                 <a href="admin-pvs.html" class="sidebar-link">
                     <span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6zM14 3v4h4M9 12h6M9 16h6"/></svg></span>
                     Procès-verbaux
@@ -70,6 +66,14 @@
                     <span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span>
                     Journal d'audit
                 </a>
+                <a href="admin-iot.html" class="sidebar-link">
+                    <span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8m12.8 0a9 9 0 0 0 0-12.8M8.4 8.4a5 5 0 0 0 0 7.2m7.2 0a5 5 0 0 0 0-7.2"/></svg></span>
+                    Infrastructure IoT
+                </a>
+                <a href="admin-blacklist.html" class="sidebar-link">
+                    <span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8 8l8 8M16 8l-8 8"/></svg></span>
+                    Véhicules Volés (Blacklist)
+                </a>
             </nav>
         </aside>
 
@@ -87,16 +91,17 @@
             <div class="page-header page-header-with-action">
                 <div>
                     <h1 class="page-title">Véhicules</h1>
-                    <p class="page-subtitle">Registre numérique des véhicules de Kinshasa</p>
+                    <p class="page-subtitle">Registre officiel des véhicules de la DGI</p>
                 </div>
                 <div class="page-header-actions">
                     <button class="btn-secondary export-pdf" type="button" aria-label="Exporter les véhicules en PDF">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6zM14 3v4h4M9 13h6M9 17h4"/></svg>
                         Exporter PDF
                     </button>
-                    <a href="admin-create-vehicle.html" class="btn-primary">
-                        <span aria-hidden="true">＋</span> Ajouter un véhicule
-                    </a>
+                    <button id="dgi-import-button" class="btn-primary" type="button">
+                        + Importer depuis la DGI (SNIV)
+                    </button>
+                    <p id="dgi-import-status" class="dgi-import-status" role="alert" aria-live="assertive" hidden></p>
                 </div>
             </div>
 
@@ -128,7 +133,7 @@
             <div class="search-bar">
                 <div class="search-field">
                     <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg></span>
-                    <input type="text" placeholder="Rechercher par matricule, marque ou propriétaire..." class="search-input">
+                    <input type="text" placeholder="Rechercher par matricule ou marque..." class="search-input">
                 </div>
                 <select class="filter-select">
                     <option value="">Tous les statuts</option>
@@ -152,17 +157,11 @@
                         <tr>
                             <th>Matricule</th>
                             <th>Marque / Modèle</th>
-                            <th>Propriétaire</th>
                             <th>Catégorie</th>
                             <th>Statut</th>
-                            <th>Actions</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <tr>
-                            <td colspan="6" style="text-align: center; padding: 2rem; color: #94a3b8;">Aucun véhicule enregistré.</td>
-                        </tr>
-                    </tbody>
+                    <tbody></tbody>
                 </table>
             </div>
 
@@ -187,13 +186,6 @@
         document.querySelector('.print-date').textContent = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date());
         document.querySelector('.export-pdf').addEventListener('click', function() {
             window.print();
-        });
-
-        document.querySelectorAll('.btn-map').forEach(function(button) {
-            button.addEventListener('click', function() {
-                const matricule = encodeURIComponent(this.dataset.matricule || '');
-                window.location.href = 'admin-map.html?matricule=' + matricule;
-            });
         });
     </script>
 

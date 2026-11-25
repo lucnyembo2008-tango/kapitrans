@@ -8,7 +8,7 @@
     <script type="module" src="JS/theme.js"></script>
     <link rel="stylesheet" href="CSS/style.css">
 </head>
-<body class="admin-body">
+<body class="admin-body admin-dashboard-page">
 
     <!-- ========== HEADER ADMIN ========== -->
     <header class="main-header">
@@ -52,10 +52,6 @@
                     <span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 16 1.5-6h11L19 16M4 16h16v3H4zM7 19v1M17 19v1M7 13h10"/></svg></span>
                     Véhicules
                 </a>
-                <a href="admin-map.html" class="sidebar-link">
-                    <span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18 3 20V6l6-2 6 2 6-2v14l-6 2-6-2Zm0-14v14m6-12v14"/></svg></span>
-                    Carte GPS
-                </a>
                 <a href="admin-pvs.html" class="sidebar-link">
                     <span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6zM14 3v4h4M9 12h6M9 16h6"/></svg></span>
                     Procès-verbaux
@@ -76,6 +72,8 @@
                     <span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg></span>
                     Journal d'audit
                 </a>
+                <a href="admin-iot.html" class="sidebar-link"><span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8m12.8 0a9 9 0 0 0 0-12.8M8.4 8.4a5 5 0 0 0 0 7.2m7.2 0a5 5 0 0 0 0-7.2"/></svg></span>Infrastructure IoT</a>
+                <a href="admin-blacklist.html" class="sidebar-link"><span class="sidebar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM8 8l8 8M16 8l-8 8"/></svg></span>Véhicules Volés (Blacklist)</a>
             </nav>
         </aside>
 
@@ -84,15 +82,23 @@
 
             <div class="page-header">
                 <div>
-                    <h1 class="page-title">Vue d'ensemble</h1>
-                    <p class="page-subtitle">Tableau de bord administrateur</p>
+                    <div class="console-eyebrow"><span class="console-live-dot"></span> Surveillance nationale active</div>
+                    <h1 class="page-title">Centre de supervision</h1>
+                    <p class="page-subtitle">Activité opérationnelle du réseau KAPITRANS</p>
                 </div>
                 <div class="breadcrumb"><a href="index.html">Accueil</a><span>/</span>Dashboard</div>
             </div>
 
+            <div class="console-status-strip" aria-label="État du système">
+                <div><span>Serveur</span><strong class="status-online">En ligne</strong></div>
+                <div><span>Réseau</span><strong>98,7 %</strong></div>
+                <div><span>Synchronisation</span><strong>Temps réel</strong></div>
+                <div><span>Veille</span><strong>24 / 7</strong></div>
+            </div>
+
             <!-- STATISTIQUES -->
             <div class="stats-grid">
-                <div class="stat-card stat-card--purple animate-fade-in-up delay-1">
+                <a href="admin-vehicles.html" class="stat-card stat-card--purple animate-fade-in-up delay-1" aria-label="Voir le registre des véhicules">
                     <div class="stat-header">
                         <div class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 16 1.5-6h11L19 16M4 16h16v3H4zM7 19v1M17 19v1M7 13h10"/></svg></div>
                         <span class="badge up">Total</span>
@@ -100,8 +106,8 @@
                     <div class="stat-label">Véhicules enregistrés</div>
                     <div class="stat-number count-up" data-target="0" data-stat="vehicles" data-prefix="" data-suffix="">0</div>
                     <svg class="mini-chart mini-chart--purple" viewBox="0 0 200 44" preserveAspectRatio="none" aria-hidden="true"><path d=""/></svg>
-                </div>
-                <div class="stat-card stat-card--blue animate-fade-in-up delay-2">
+                </a>
+                <a href="admin-users.html" class="stat-card stat-card--blue animate-fade-in-up delay-2" aria-label="Gérer les utilisateurs">
                     <div class="stat-header">
                         <div class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3.5 19c.5-3 2.4-4.5 5.5-4.5s5 1.5 5.5 4.5M14 15c3.5-1 6 .6 6.5 3.5"/></svg></div>
                         <span class="badge up">En service</span>
@@ -109,17 +115,17 @@
                     <div class="stat-label">Agents actifs</div>
                     <div class="stat-number count-up" data-target="0" data-stat="agents" data-suffix="">0</div>
                     <svg class="mini-chart mini-chart--blue" viewBox="0 0 200 44" preserveAspectRatio="none" aria-hidden="true"><path d=""/></svg>
-                </div>
-                <div class="stat-card stat-card--green animate-fade-in-up delay-3">
+                </a>
+                <a href="admin-pvs.html" class="stat-card stat-card--green animate-fade-in-up delay-3" aria-label="Voir les procès-verbaux">
                     <div class="stat-header">
                         <div class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 19 6v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"/></svg></div>
-                        <span class="badge up">Configurés</span>
+                        <span class="badge up">Total</span>
                     </div>
-                    <div class="stat-label">Rôles définis</div>
-                    <div class="stat-number count-up" data-target="0" data-stat="roles" data-suffix="">0</div>
+                    <div class="stat-label">Procès-verbaux enregistrés</div>
+                    <div class="stat-number count-up" data-target="0" data-stat="pvs" data-suffix="">0</div>
                     <svg class="mini-chart mini-chart--green" viewBox="0 0 200 44" preserveAspectRatio="none" aria-hidden="true"><path d=""/></svg>
-                </div>
-                <div class="stat-card stat-card--amber animate-fade-in-up delay-4">
+                </a>
+                <a href="admin-alerts.html" class="stat-card stat-card--amber animate-fade-in-up delay-4" aria-label="Traiter les alertes actives">
                     <div class="stat-header">
                         <div class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></div>
                         <span class="badge down">À traiter</span>
@@ -127,14 +133,17 @@
                     <div class="stat-label">Alertes actives</div>
                     <div class="stat-number count-up" data-target="0" data-stat="alerts" data-suffix="">0</div>
                     <svg class="mini-chart mini-chart--amber" viewBox="0 0 200 44" preserveAspectRatio="none" aria-hidden="true"><path d=""/></svg>
-                </div>
+                </a>
             </div>
 
             <!-- ANALYTIQUE -->
             <div class="analytics-grid">
                 <section class="analytics-panel chart-panel">
                     <div class="panel-heading">
-                        <h2 class="block-title">Activité du registre</h2>
+                        <div>
+                            <h2 class="block-title">Activité du réseau</h2>
+                            <p class="console-panel-caption">Contrôles enregistrés et mouvements du registre</p>
+                        </div>
                         <select class="panel-period" id="register-activity-period" aria-label="Période de l’activité du registre">
                             <option value="week">7 derniers jours</option>
                             <option value="month">30 derniers jours</option>
@@ -142,6 +151,21 @@
                         </select>
                     </div>
                     <div class="chart-area">
+                        <div class="console-map" aria-hidden="true">
+                            <svg viewBox="0 0 600 240" preserveAspectRatio="none">
+                                <path class="console-continent" d="M66 82 88 57 132 48 161 64 189 58 220 77 213 105 235 128 217 151 182 160 158 190 124 178 101 148 76 137Z"/>
+                                <path class="console-continent" d="M278 64 322 43 367 55 402 42 468 66 530 86 552 116 523 139 477 132 447 151 406 143 375 166 327 153 290 126Z"/>
+                                <path class="console-continent" d="M340 168 381 156 419 171 430 207 401 225 354 215Z"/>
+                                <path class="map-route" d="M102 128 C 210 12, 360 210, 510 104"/>
+                                <path class="map-route map-route--secondary" d="M146 160 C 250 96, 330 50, 465 128"/>
+                                <g class="map-nodes">
+                                    <circle cx="102" cy="128" r="4"/><circle cx="146" cy="160" r="3"/>
+                                    <circle cx="215" cy="100" r="3"/><circle cx="302" cy="122" r="4"/>
+                                    <circle cx="402" cy="143" r="3"/><circle cx="465" cy="128" r="4"/>
+                                    <circle cx="510" cy="104" r="3"/>
+                                </g>
+                            </svg>
+                        </div>
                         <svg class="register-chart" viewBox="0 0 600 240" preserveAspectRatio="none" role="img" aria-label="Activité du registre sur les 7 derniers jours">
                             <defs>
                                 <linearGradient id="registerChartFill" x1="0" y1="0" x2="0" y2="1">
@@ -149,6 +173,13 @@
                                     <stop offset="100%" stop-color="#8057ff" stop-opacity="0.02"/>
                                 </linearGradient>
                             </defs>
+                            <g class="chart-grid-lines" aria-hidden="true">
+                                <line x1="18" y1="18" x2="582" y2="18"/>
+                                <line x1="18" y1="73" x2="582" y2="73"/>
+                                <line x1="18" y1="129" x2="582" y2="129"/>
+                                <line x1="18" y1="185" x2="582" y2="185"/>
+                                <line x1="18" y1="222" x2="582" y2="222"/>
+                            </g>
                             <path class="register-chart-fill" d=""/>
                             <path class="register-chart-line" d=""/>
                         </svg>
@@ -187,17 +218,13 @@
                         <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
                         <span class="action-text">Créer un utilisateur</span>
                     </a>
-                    <a href="admin-create-vehicle.html" class="action-card">
-                        <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 16 1.5-6h11L19 16M4 16h16v3H4zM7 19v1M17 19v1M7 13h10"/></svg></span>
-                        <span class="action-text">Ajouter un véhicule</span>
-                    </a>
                     <a href="admin-documents.html" class="action-card">
                         <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6zM14 3v4h4M9 12h6M9 16h6"/></svg></span>
                         <span class="action-text">Voir les documents</span>
                     </a>
-                    <a href="admin-map.html" class="action-card">
-                        <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18 3 20V6l6-2 6 2 6-2v14l-6 2-6-2Zm0-14v14m6-12v14"/></svg></span>
-                        <span class="action-text">Ouvrir la carte GPS</span>
+                    <a href="admin-iot.html" class="action-card">
+                        <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8m12.8 0a9 9 0 0 0 0-12.8"/></svg></span>
+                        <span class="action-text">Infrastructure IoT</span>
                     </a>
                     <a href="admin-alerts.html" class="action-card">
                         <span class="action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span>

@@ -193,7 +193,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                         const confirmed = window.confirm(`Supprimer le véhicule ${vehicle.matricule || ''} ?`);
                         if (!confirmed) return;
                         try {
-                            await deleteDoc(doc(db, 'vehicles', vehicleId));
+                            await deleteDoc(doc(db, 'vehicules_dgi', vehicleId));
                             await logAudit({
                                 actionType: 'delete',
                                 action: 'Suppression',
@@ -338,7 +338,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     async function loadVehicles() {
         try {
-            const querySnapshot = await getDocs(collection(db, 'vehicles'));
+            const querySnapshot = await getDocs(collection(db, 'vehicules_dgi'));
             vehicles = querySnapshot.docs.map((documentSnapshot) => ({
                 id: documentSnapshot.id,
                 ...documentSnapshot.data()

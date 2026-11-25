@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="logokapitrans.png">
+    <title>KAPITRANS — Créer un partenaire</title>
+    <script type="module" src="JS/theme.js"></script>
+    <link rel="stylesheet" href="CSS/style.css">
+</head>
+<body class="register-body">
+    <div class="register-shell">
+        <aside class="register-brand">
+            <div class="brand-wave wave-one"></div>
+            <div class="brand-wave wave-two"></div>
+            <div class="brand-content">
+                <div class="brand-logo">
+                    <img src="logokapitrans.png" alt="Logo KapiTrans">
+                    <span>KAPITRANS</span>
+                </div>
+                <h1>Partenaire</h1>
+                <p>Enregistrez une organisation partenaire pour la retrouver dans l’espace d’administration.</p>
+                <ul class="brand-list">
+                    <li>Informations de l’organisation</li>
+                    <li>Coordonnées professionnelles</li>
+                    <li>Gestion centralisée</li>
+                </ul>
+            </div>
+        </aside>
+
+        <section class="register-panel">
+            <div class="panel-topbar">
+                <span class="eyebrow">Espace Admin</span>
+                <a href="admin-partners.html" class="back-link">← Retour aux partenaires</a>
+            </div>
+
+            <div class="panel-header">
+                <h2>Créer un partenaire</h2>
+                <p>Renseignez les informations principales de l’organisation.</p>
+            </div>
+
+            <form class="register-form" id="create-partner-form">
+                <div class="form-grid">
+                    <label class="field field-full">
+                        <span>Nom de l’organisation</span>
+                        <input type="text" name="nom_entreprise" placeholder="Ex. Assurance du Congo" required>
+                    </label>
+                    <label class="field field-full">
+                        <span>Type de partenaire</span>
+                        <select name="type" required>
+                            <option value="">Sélectionner un type</option>
+                            <option value="Assureur">Assureur</option>
+                            <option value="Centre de contrôle">Centre de contrôle</option>
+                            <option value="Garage">Garage</option>
+                            <option value="Autre">Autre</option>
+                        </select>
+                    </label>
+                    <label class="field field-full">
+                        <span>Email professionnel</span>
+                        <input type="email" name="email" placeholder="Ex. contact@organisation.cd" required>
+                    </label>
+                    <label class="field field-full">
+                        <span>Mot de passe provisoire</span>
+                        <input type="password" id="partner-password" name="password" required>
+                    </label>
+                    <label class="field field-full">
+                        <span>Numéro de téléphone (recommandé)</span>
+                        <input type="tel" id="partner-phone" name="telephone">
+                    </label>
+                </div>
+
+                <p id="create-partner-status" class="form-feedback" role="status" aria-live="polite" hidden></p>
+
+                <div class="form-actions">
+                    <a href="admin-partners.html" class="btn-secondary">Annuler</a>
+                    <button type="submit" class="btn-primary">Créer le partenaire</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <script type="module" src="JS/logout.js"></script>
+    <script type="module" src="JS/notifications.js"></script>
+    <script type="module" src="JS/create-partner.js"></script>
+</body>
+</html>

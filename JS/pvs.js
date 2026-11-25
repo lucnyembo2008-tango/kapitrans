@@ -1,6 +1,6 @@
 import { db } from './firebase.js';
 import { logAudit } from './audit-log.js';
-import { collection, deleteDoc, doc, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { addDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 document.addEventListener('DOMContentLoaded', function () {
     const tbody = document.getElementById('pvs-table-body');
@@ -15,15 +15,16 @@ document.addEventListener('DOMContentLoaded', function () {
         amount: document.querySelector('[data-pv-stat="amount"]'),
         agents: document.querySelector('[data-pv-stat="agents"]')
     };
-    let pvs = [];
+    let amendes = [];
     let vehiclesByMatricule = new Map();
+    let agentsById = new Map();
 
     function normalizeMatricule(value) {
         return String(value || '').trim().toUpperCase().replace(/\s+/g, '');
     }
 
-    function getDateValue(pv) {
-        return pv.dateInfraction || pv.dateCreation || '';
+    function getDateValue(amende) {
+        return amende.date || amende.dateInfraction || amende.dateCreation || '';
     }
 
     function getDateKey(value) {
@@ -47,17 +48,18 @@ document.addEventListener('DOMContentLoaded', function () {
             : '—';
     }
 
-    function getVehicleName(pv) {
-        if (pv.vehicule || pv.marqueModele) return pv.vehicule || pv.marqueModele;
-        const vehicle = vehiclesByMatricule.get(normalizeMatricule(pv.matricule));
+    function getVehicleName(amende) {
+        if (amende.vehicule || amende.marqueModele) return amende.vehicule || amende.marqueModele;
+        const vehicle = vehiclesByMatricule.get(normalizeMatricule(amende.plaque || amende.matricule));
         return vehicle ? [vehicle.marque, vehicle.modele].filter(Boolean).join(' ') || '—' : '—';
     }
 
-    function getPvNumber(pv) {
-        if (pv.numeroPv || pv.numero) return pv.numeroPv || pv.numero;
-        const dateKey = getDateKey(pv.dateCreation) || 'PV';
-        const year = dateKey.slice(0, 4);
-        return `PV-${year}-${String(pv.id || '').slice(0, 6).toUpperCase() || '—'}`;
+    function getAmendeNumber(amende) {
+        return `AM-${String(amende.id || '').slice(0, 6).toUpperCase() || '—'}`;
+    }
+
+    function getAgentName(amende) {
+        return agentsById.get(amende.agent_id) || amende.agent || amende.agent_id || '—';
     }
 
     function createCell(value, strong = false) {
@@ -72,13 +74,13 @@ document.addEventListener('DOMContentLoaded', function () {
         return cell;
     }
 
-    function showDetails(pv) {
+    function showDetails(amende) {
         const dialog = document.createElement('dialog');
         dialog.className = 'user-dialog';
         const header = document.createElement('div');
         header.className = 'user-dialog-header';
         const title = document.createElement('h2');
-        title.textContent = `Procès-verbal ${getPvNumber(pv)}`;
+        title.textContent = `Amende ${getAmendeNumber(amende)}`;
         const close = document.createElement('button');
         close.type = 'button';
         close.className = 'user-dialog-close';
@@ -90,15 +92,13 @@ document.addEventListener('DOMContentLoaded', function () {
         const details = document.createElement('dl');
         details.className = 'user-details';
         const fields = [
-            ['Date du PV', formatDate(getDateValue(pv))],
-            ['Matricule', pv.matricule || '—'],
-            ['Véhicule', getVehicleName(pv)],
-            ['Motif', pv.motif || '—'],
-            ['Montant', formatAmount(pv.montant)],
-            ['Agent', pv.agent || '—'],
-            ['Zone', pv.zone || '—'],
-            ['Observations', pv.observations || '—'],
-            ['Statut', pv.statut || 'verbalisé']
+            ['Date de l’amende', formatDate(getDateValue(amende))],
+            ['Plaque', amende.plaque || amende.matricule || '—'],
+            ['Véhicule', getVehicleName(amende)],
+            ['Motif', amende.motif || '—'],
+            ['Montant', formatAmount(amende.montant)],
+            ['Agent', getAgentName(amende)],
+            ['Statut', amende.statut || 'impayée']
         ];
         fields.forEach(([label, value]) => {
             const item = document.createElement('div');
@@ -121,14 +121,14 @@ document.addEventListener('DOMContentLoaded', function () {
     function updateStats() {
         const today = new Date();
         const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-        const todayPvs = pvs.filter((pv) => getDateKey(getDateValue(pv)) === todayKey);
-        const totalAmount = pvs.reduce((sum, pv) => {
-            const amount = Number(String(pv.montant ?? '').replace(/[^\d.-]/g, ''));
+        const todayPvs = amendes.filter((amende) => getDateKey(getDateValue(amende)) === todayKey);
+        const totalAmount = amendes.reduce((sum, amende) => {
+            const amount = Number(String(amende.montant ?? '').replace(/[^\d.-]/g, ''));
             return sum + (Number.isFinite(amount) ? amount : 0);
         }, 0);
-        const agents = new Set(pvs.map((pv) => String(pv.agent || '').trim()).filter(Boolean));
+        const agents = new Set(amendes.map((amende) => String(getAgentName(amende) || '').trim()).filter(Boolean));
 
-        if (statElements.total) statElements.total.textContent = String(pvs.length);
+        if (statElements.total) statElements.total.textContent = String(amendes.length);
         if (statElements.today) statElements.today.textContent = String(todayPvs.length);
         if (statElements.amount) statElements.amount.textContent = formatAmount(totalAmount);
         if (statElements.agents) statElements.agents.textContent = String(agents.size);
@@ -137,38 +137,38 @@ document.addEventListener('DOMContentLoaded', function () {
     function renderRows() {
         const query = (searchInput?.value || '').trim().toLowerCase();
         const status = statusFilter?.value || '';
-        const filteredPvs = pvs.filter((pv) => {
+        const filteredAmendes = amendes.filter((amende) => {
             const searchable = [
-                pv.matricule,
-                getPvNumber(pv),
-                getVehicleName(pv),
-                pv.motif,
-                pv.agent,
-                pv.zone
+                amende.plaque,
+                getAmendeNumber(amende),
+                getVehicleName(amende),
+                amende.motif,
+                getAgentName(amende)
             ].join(' ').toLowerCase();
-            return (!query || searchable.includes(query)) && (!status || String(pv.statut || 'verbalise').toLowerCase() === status);
+            return (!query || searchable.includes(query)) &&
+                (!status || String(amende.statut || 'impayée').trim().toLowerCase() === status);
         });
 
         tbody.replaceChildren();
-        if (!filteredPvs.length) {
+        if (!filteredAmendes.length) {
             const row = tbody.insertRow();
             const cell = row.insertCell();
             cell.colSpan = 8;
             cell.className = 'table-empty';
-            cell.textContent = pvs.length ? 'Aucun PV ne correspond à la recherche.' : 'Aucun PV enregistré.';
+            cell.textContent = amendes.length ? 'Aucune amende ne correspond à la recherche.' : 'Aucune amende enregistrée.';
             return;
         }
 
-        filteredPvs.forEach((pv) => {
+        filteredAmendes.forEach((amende) => {
             const row = document.createElement('tr');
             row.append(
-                createCell(formatDate(getDateValue(pv))),
-                createCell(getPvNumber(pv)),
-                createCell(pv.matricule || '—', true),
-                createCell(getVehicleName(pv)),
-                createCell(pv.motif || '—'),
-                createCell(formatAmount(pv.montant)),
-                createCell(pv.agent || '—')
+                createCell(formatDate(getDateValue(amende))),
+                createCell(getAmendeNumber(amende)),
+                createCell(amende.plaque || amende.matricule || '—', true),
+                createCell(getVehicleName(amende)),
+                createCell(amende.motif || '—'),
+                createCell(formatAmount(amende.montant)),
+                createCell(amende.statut || 'impayée')
             );
 
             const actionsCell = document.createElement('td');
@@ -177,61 +177,87 @@ document.addEventListener('DOMContentLoaded', function () {
             detailsButton.type = 'button';
             detailsButton.className = 'btn-secondary';
             detailsButton.textContent = 'Voir';
-            detailsButton.addEventListener('click', () => showDetails(pv));
-            const deleteButton = document.createElement('button');
-            deleteButton.type = 'button';
-            deleteButton.className = 'btn-action btn-delete';
-            deleteButton.title = 'Supprimer le procès-verbal';
-            deleteButton.setAttribute('aria-label', `Supprimer le PV ${getPvNumber(pv)}`);
-            deleteButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/></svg>';
-            deleteButton.addEventListener('click', async () => {
-                if (!window.confirm(`Supprimer définitivement le PV ${getPvNumber(pv)} ?`)) return;
-                deleteButton.disabled = true;
-                try {
-                    await deleteDoc(doc(db, 'pvs', pv.id));
-                    await logAudit({
-                        actionType: 'delete',
-                        action: 'Suppression',
-                        entite: 'Procès-verbal',
-                        details: `${getPvNumber(pv)} — ${pv.matricule || '—'}`
-                    });
-                    pvs = pvs.filter((entry) => entry.id !== pv.id);
-                    updateStats();
-                    renderRows();
-                } catch (error) {
-                    console.error('Impossible de supprimer le procès-verbal.', error);
-                    window.alert('La suppression du PV a échoué. Vérifiez vos droits et réessayez.');
-                    deleteButton.disabled = false;
-                }
-            });
-            actionsCell.append(detailsButton, deleteButton);
+            detailsButton.addEventListener('click', () => showDetails(amende));
+            actionsCell.appendChild(detailsButton);
+            if (String(amende.statut || 'impayée').trim().toLowerCase() === 'impayée' ||
+                String(amende.statut || '').trim().toLowerCase() === 'impayee') {
+                const reminderButton = document.createElement('button');
+                reminderButton.type = 'button';
+                reminderButton.className = 'btn-secondary';
+                reminderButton.textContent = 'Relancer';
+                reminderButton.setAttribute('aria-label', `Relancer l’amende ${getAmendeNumber(amende)}`);
+                reminderButton.addEventListener('click', async () => {
+                    reminderButton.disabled = true;
+                    try {
+                        const admin = JSON.parse(localStorage.getItem('kapitrans-user') || 'null');
+                        if (admin?.role !== 'ADMIN') {
+                            window.alert('Cette action est réservée aux administrateurs.');
+                            reminderButton.disabled = false;
+                            return;
+                        }
+                        await addDoc(collection(db, 'alerts'), {
+                            amende_id: amende.id,
+                            plaque: amende.plaque || amende.matricule || '',
+                            type: 'relance-amende',
+                            gravite: 'info',
+                            message: `Relance de l’amende impayée ${getAmendeNumber(amende)} — ${amende.plaque || amende.matricule || 'plaque inconnue'}`,
+                            date: new Date().toISOString(),
+                            statut: 'nouvelle',
+                            admin_id: admin?.uid || ''
+                        });
+                        await logAudit({
+                            actionType: 'create',
+                            action: 'Relance',
+                            entite: 'Amende',
+                            details: `${getAmendeNumber(amende)} — ${amende.plaque || amende.matricule || '—'}`
+                        });
+                        window.alert('Relance enregistrée.');
+                    } catch (error) {
+                        console.error('Impossible d’enregistrer la relance de l’amende.', error);
+                        window.alert('La relance a échoué. Vérifiez vos droits et réessayez.');
+                        reminderButton.disabled = false;
+                    }
+                });
+                actionsCell.appendChild(reminderButton);
+            }
             row.appendChild(actionsCell);
             tbody.appendChild(row);
         });
     }
 
-    async function renderPvs() {
+    async function renderAmendes() {
         tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 2rem; color: #94a3b8;">Chargement...</td></tr>';
         try {
-            const [pvSnapshot, vehicleSnapshot] = await Promise.all([
-                getDocs(collection(db, 'pvs')),
-                getDocs(collection(db, 'vehicles')).catch(() => null)
+            const [amendeSnapshot, vehicleSnapshot, agentSnapshot] = await Promise.all([
+                getDocs(collection(db, 'amendes')),
+                getDocs(collection(db, 'vehicules_dgi')).catch((error) => {
+                    console.warn('Impossible de charger le registre DGI pour afficher les véhicules.', error);
+                    return null;
+                }),
+                getDocs(collection(db, 'users')).catch((error) => {
+                    console.warn('Impossible de charger les profils agents des amendes.', error);
+                    return null;
+                })
             ]);
-            pvs = pvSnapshot.docs.map((snapshot) => ({ id: snapshot.id, ...snapshot.data() }));
+            amendes = amendeSnapshot.docs.map((snapshot) => ({ id: snapshot.id, ...snapshot.data() }));
             vehiclesByMatricule = new Map((vehicleSnapshot?.docs || []).map((snapshot) => {
                 const vehicle = snapshot.data();
-                return [normalizeMatricule(vehicle.matricule), vehicle];
+                return [normalizeMatricule(vehicle.plaque || vehicle.matricule), vehicle];
+            }));
+            agentsById = new Map((agentSnapshot?.docs || []).map((snapshot) => {
+                const agent = snapshot.data();
+                return [snapshot.id, agent.nom || agent.email || snapshot.id];
             }));
             updateStats();
             renderRows();
         } catch (error) {
-            console.error('Erreur lors du chargement des procès-verbaux.', error);
-            tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 2rem; color: #fca5a5;">Erreur de chargement des procès-verbaux.</td></tr>';
+            console.error('Erreur lors du chargement des amendes.', error);
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 2rem; color: #fca5a5;">Erreur de chargement des amendes.</td></tr>';
         }
     }
 
     searchInput?.addEventListener('input', renderRows);
     statusFilter?.addEventListener('change', renderRows);
-    refreshButton?.addEventListener('click', renderPvs);
-    renderPvs();
+    refreshButton?.addEventListener('click', renderAmendes);
+    renderAmendes();
 });

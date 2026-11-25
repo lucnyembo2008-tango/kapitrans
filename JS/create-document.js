@@ -23,11 +23,15 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 
     try {
-        const vehicleSnapshot = await getDocs(collection(db, 'vehicles'));
-        vehicles = vehicleSnapshot.docs.map((vehicleDoc) => ({
-            id: vehicleDoc.id,
-            ...vehicleDoc.data()
-        }));
+        const vehicleSnapshot = await getDocs(collection(db, 'vehicules_dgi'));
+        vehicles = vehicleSnapshot.docs.map((vehicleDoc) => {
+            const vehicle = vehicleDoc.data();
+            return {
+                id: vehicleDoc.id,
+                ...vehicle,
+                matricule: vehicle.plaque || vehicle.matricule
+            };
+        });
         if (vehicles.length === 0) {
             vehicleStatus.textContent = 'Aucun véhicule enregistré. Enregistrez un véhicule avant de créer son document.';
         }
@@ -207,7 +211,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                     }
                     batch.set(doc(collection(db, 'documents')), documentData);
                 }
-                batch.update(doc(db, 'vehicles', selectedVehicle.id), { statut: vehicleStatus });
+                batch.update(doc(db, 'vehicules_dgi', selectedVehicle.id), { statut: vehicleStatus });
                 await batch.commit();
                 await Promise.all(pendingDocuments.map((documentData) => logAudit({
                     actionType: 'create',
