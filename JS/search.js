@@ -163,6 +163,63 @@ document.addEventListener('DOMContentLoaded', async function () {
         return normalizeAuditText(type).replace(/[\s_]+/g, '-');
     }
 
+    function getRequiredDocuments(vehicle) {
+        const vehicleType = normalizeDocumentType(vehicle?.type_vehicule);
+        const requiredDocuments = [
+            {
+                type: 'assurance',
+                label: "Assurance",
+                aliases: ['attestation-assurance', 'assurance'],
+                vehicleStatusField: 'assurance_statut',
+                vehicleExpirationField: 'assurance_date_expiration'
+            },
+            {
+                type: 'visite-technique',
+                label: 'Visite Technique',
+                aliases: ['certificat-controle-technique', 'certificat-de-controle-technique', 'visite-technique', 'controle-technique'],
+                vehicleStatusField: 'visite_statut',
+                vehicleExpirationField: 'visite_date_expiration'
+            },
+            {
+                type: 'vignette',
+                label: 'Vignette',
+                aliases: ['vignette'],
+                vehicleStatusField: 'vignette_statut',
+                vehicleExpirationField: 'vignette_date_expiration'
+            },
+            {
+                type: 'carte-rose',
+                label: 'Carte Rose',
+                aliases: ['carte-rose', 'carte-rose-vehicule', 'certificat-immatriculation']
+            }
+        ];
+
+        if (/\b(taxi|bus)\b/.test(vehicleType) || vehicleType.includes('transport')) {
+            requiredDocuments.push(
+                {
+                    type: 'carte-transport',
+                    label: 'Carte de transport en commun',
+                    aliases: ['carte-de-transport-en-commun', 'carte-transport-en-commun', 'carte-transport-commun', 'autorisation-transport']
+                },
+                {
+                    type: 'macaron-station',
+                    label: 'Macaron de station',
+                    aliases: ['macaron-de-station', 'macaron-station']
+                }
+            );
+        }
+
+        if (vehicleType.includes('camion')) {
+            requiredDocuments.push({
+                type: 'patente',
+                label: 'Patente',
+                aliases: ['patente']
+            });
+        }
+
+        return requiredDocuments;
+    }
+
     function getExpirationDate(value) {
         if (!value) return null;
         if (value && typeof value.toDate === 'function') return value.toDate();
@@ -202,41 +259,68 @@ document.addEventListener('DOMContentLoaded', async function () {
         return { key: 'unknown', label: 'Statut non renseigné' };
     }
 
+    function getOwnerPermit(owner, documents) {
+        const embeddedPermit = owner?.permis_conduire || owner?.permisConduire || owner?.permis || {};
+        const permitDocument = (Array.isArray(documents) ? documents : [])
+            .filter((documentItem) => ['permis', 'permis-de-conduire', 'permis-conduire'].includes(
+                normalizeDocumentType(documentItem.type)
+            ))
+            .sort((left, right) => {
+                const leftDate = getExpirationDate(left.dateExpiration)?.getTime() || 0;
+                const rightDate = getExpirationDate(right.dateExpiration)?.getTime() || 0;
+                return rightDate - leftDate;
+            })[0];
+        const permitData = typeof embeddedPermit === 'string'
+            ? { numero: embeddedPermit }
+            : embeddedPermit;
+        const dateExpiration = permitData.dateExpiration || permitData.date_expiration ||
+            owner?.permis_date_expiration || owner?.date_expiration_permis ||
+            owner?.dateExpirationPermis || owner?.permisExpiration ||
+            permitDocument?.dateExpiration;
+        const status = permitData.statut || owner?.permis_statut || owner?.statut_permis ||
+            permitDocument?.statut;
+        const numero = permitData.numero || permitData.numeroPermis || permitData.numero_permis ||
+            owner?.numero_permis || owner?.permis_numero || owner?.numeroPermis || permitDocument?.numero;
+        const hasPermit = Boolean(embeddedPermit || permitDocument || dateExpiration || status || numero);
+        const source = hasPermit ? { dateExpiration, statut: status } : null;
+        const documentStatus = getDocumentDisplayStatus(source);
+        const statusResult = documentStatus.key === 'valid' || documentStatus.key === 'expired'
+            ? documentStatus
+            : { key: 'missing', label: 'Manquant' };
+
+        return { dateExpiration, numero, status: statusResult };
+    }
+
+    function renderOwnerPermit(section, owner, documents) {
+        const container = section.querySelector('.result-driver-permit');
+        if (!container) return;
+        container.replaceChildren();
+
+        const permit = getOwnerPermit(owner, documents);
+        const item = document.createElement('div');
+        item.className = 'result-doc-item';
+        const label = document.createElement('strong');
+        label.textContent = 'Permis de conduire';
+        const metadata = document.createElement('span');
+        metadata.className = 'result-doc-meta';
+        const expirationDate = getExpirationDate(permit.dateExpiration);
+        metadata.textContent = [
+            permit.numero || 'Numéro non renseigné',
+            expirationDate ? new Intl.DateTimeFormat('fr-FR').format(expirationDate) : 'Expiration non renseignée'
+        ].join(' • ');
+        const status = document.createElement('span');
+        status.className = `result-doc-status result-doc-status-${permit.status.key}`;
+        status.textContent = permit.status.label;
+        item.append(label, metadata, status);
+        container.appendChild(item);
+    }
+
     function formatDocumentList(documents, vehicle, section) {
         const container = section.querySelector('.result-doc-list');
         if (!container) return;
         container.innerHTML = '';
 
-        const requiredDocuments = [
-            {
-                type: 'certificat-controle-technique',
-                label: 'Certificat de contrôle technique',
-                aliases: ['certificat-controle-technique', 'visite-technique', 'controle-technique'],
-                vehicleStatusField: 'visite_statut',
-                vehicleExpirationField: 'visite_date_expiration'
-            },
-            {
-                type: 'vignette',
-                label: 'Vignette',
-                aliases: ['vignette'],
-                vehicleStatusField: 'vignette_statut',
-                vehicleExpirationField: 'vignette_date_expiration'
-            },
-            {
-                type: 'attestation-assurance',
-                label: "Attestation d'assurance",
-                aliases: ['attestation-assurance', 'assurance'],
-                vehicleStatusField: 'assurance_statut',
-                vehicleExpirationField: 'assurance_date_expiration'
-            }
-        ];
-        if (vehicle?.categorie === 'transport') {
-            requiredDocuments.push({
-                type: 'autorisation-transport',
-                label: 'Autorisation de transport',
-                aliases: ['autorisation-transport'],
-            });
-        }
+        const requiredDocuments = getRequiredDocuments(vehicle);
 
         requiredDocuments.forEach((required) => {
             const matchingDocuments = (Array.isArray(documents) ? documents : [])
@@ -251,35 +335,35 @@ document.addEventListener('DOMContentLoaded', async function () {
             let status;
             let expirationDate;
 
-            if (required.vehicleStatusField && required.vehicleExpirationField) {
+            if (storedDocument) {
+                documentItem = storedDocument;
+                const documentStatus = getDocumentDisplayStatus(documentItem);
+                status = ['valid', 'expired'].includes(documentStatus.key)
+                    ? documentStatus
+                    : { key: 'missing', label: 'Manquant' };
+                expirationDate = getExpirationDate(documentItem.dateExpiration);
+            } else if (required.vehicleStatusField && required.vehicleExpirationField) {
                 const rawStatus = vehicle?.[required.vehicleStatusField];
                 const rawExpiration = vehicle?.[required.vehicleExpirationField];
                 const storedStatus = normalizeAuditText(rawStatus);
                 expirationDate = getExpirationDate(rawExpiration);
-                const hasStatus = typeof rawStatus === 'string' && rawStatus.trim() !== '';
-                const hasExpiration = rawExpiration !== undefined && rawExpiration !== null && rawExpiration !== '';
-                const isExpired = ['expire', 'expired'].includes(storedStatus) ||
+                const isExpired = ['expire', 'expired', 'non-conforme', 'non conforme'].includes(storedStatus) ||
                     (expirationDate && expirationDate.getTime() < Date.now());
-                const isValid = hasStatus && hasExpiration && expirationDate &&
-                    ['valide', 'valid'].includes(storedStatus);
+                const isValid = expirationDate && expirationDate.getTime() >= Date.now() &&
+                    (!storedStatus || ['valide', 'valid'].includes(storedStatus));
 
                 status = isExpired
                     ? { key: 'expired', label: 'Expiré' }
                     : isValid
                         ? { key: 'valid', label: 'Valide' }
                         : { key: 'missing', label: 'Manquant' };
-                documentItem = null;
+                documentItem = rawExpiration || rawStatus
+                    ? { dateExpiration: rawExpiration }
+                    : null;
             } else {
-                const vehicleExpiration = (required.vehicleExpirationFields || [])
-                    .map((field) => vehicle?.[field])
-                    .find(Boolean);
-                documentItem = storedDocument
-                    ? { ...storedDocument, dateExpiration: storedDocument.dateExpiration || vehicleExpiration }
-                    : vehicleExpiration
-                        ? { dateExpiration: vehicleExpiration }
-                        : null;
+                documentItem = null;
                 status = getDocumentDisplayStatus(documentItem);
-                expirationDate = getExpirationDate(documentItem?.dateExpiration);
+                expirationDate = null;
             }
 
             const item = document.createElement('div');
@@ -299,15 +383,15 @@ document.addEventListener('DOMContentLoaded', async function () {
             container.appendChild(item);
         });
 
-        if (documents === null && vehicle?.categorie === 'transport') {
+        if (documents === null) {
             const error = document.createElement('p');
             error.className = 'result-doc-empty';
-            error.textContent = 'Impossible de charger les autres documents de ce véhicule.';
+            error.textContent = 'Impossible de charger les documents de ce véhicule.';
             container.appendChild(error);
         }
     }
 
-    function setVehicleView(section, vehicle, documents = []) {
+    function setVehicleView(section, vehicle, documents = [], owner = null) {
         const matriculeEl = section.querySelector('.result-matricule');
         const modelEl = section.querySelector('.result-vehicle-model');
         const infoItems = section.querySelectorAll('.result-info-value');
@@ -368,6 +452,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         }
 
         formatDocumentList(documents, vehicle, section);
+        renderOwnerPermit(section, owner, documents);
         showSection(section);
     }
 
@@ -462,21 +547,40 @@ document.addEventListener('DOMContentLoaded', async function () {
             [owner.prenom, owner.postnom].filter(Boolean).join(' ').trim() ||
             owner.email || 'Non renseigné';
         return {
+            ...owner,
+            id: ownerDocument.id,
             proprietaire: name,
             conducteur: owner.telephone || owner.phone || 'Non renseigné'
         };
     }
 
-    async function loadDocumentsForVehicle(vehicle) {
+    async function loadDocumentsForVehicle(vehicle, owner = null) {
         const snapshot = await getDocs(collection(db, 'documents'));
         const normalizedMatricule = normalizeMatricule(vehicle.plaque || vehicle.matricule);
+        const ownerName = normalizeAuditText(owner?.nom || '');
+        const ownerEmail = normalizeAuditText(owner?.email || '');
         return snapshot.docs
             .map((docItem) => ({ id: docItem.id, ...docItem.data() }))
             .filter((docItem) => {
                 const linkedVehicleId = String(docItem.vehiculeId || '');
                 const linkedMatricule = normalizeMatricule(docItem.plaque || docItem.matricule);
-                return (vehicle.id && linkedVehicleId === String(vehicle.id)) ||
+                const isVehicleDocument = (vehicle.id && linkedVehicleId === String(vehicle.id)) ||
                     (linkedMatricule && linkedMatricule === normalizedMatricule);
+                const isPermit = ['permis', 'permis-de-conduire', 'permis-conduire'].includes(
+                    normalizeDocumentType(docItem.type)
+                );
+                const linkedOwnerId = String(docItem.proprietaireId || docItem.utilisateurId ||
+                    docItem.userId || docItem.ownerId || docItem.uid || '');
+                const linkedOwnerEmail = normalizeAuditText(docItem.email || docItem.proprietaireEmail || '');
+                const linkedOwnerName = normalizeAuditText(
+                    typeof docItem.proprietaire === 'string' ? docItem.proprietaire : docItem.proprietaire?.nom
+                );
+                const isOwnerPermit = isPermit && owner && (
+                    (owner.id && linkedOwnerId === String(owner.id)) ||
+                    (ownerEmail && linkedOwnerEmail === ownerEmail) ||
+                    (ownerName && linkedOwnerName === ownerName)
+                );
+                return isVehicleDocument || isOwnerPermit;
             });
     }
 
@@ -513,20 +617,21 @@ document.addEventListener('DOMContentLoaded', async function () {
             return;
         }
 
-        let documents = null;
+        let owner = null;
         try {
-            documents = await loadDocumentsForVehicle(vehicle);
-        } catch (error) {
-            console.error('Erreur de chargement des documents :', error);
-        }
-        try {
-            const owner = await loadOwnerForVehicle(vehicle.plaque || vehicle.matricule);
+            owner = await loadOwnerForVehicle(vehicle.plaque || vehicle.matricule);
             vehicle.proprietaire = owner.proprietaire;
             vehicle.conducteur = owner.conducteur;
         } catch (error) {
             console.error('Erreur de chargement du propriétaire du véhicule :', error);
             vehicle.proprietaire = 'Indisponible';
             vehicle.conducteur = 'Indisponible';
+        }
+        let documents = null;
+        try {
+            documents = await loadDocumentsForVehicle(vehicle, owner);
+        } catch (error) {
+            console.error('Erreur de chargement des documents :', error);
         }
         await logAction('Recherche', 'Véhicule', `${vehicle.matricule} — statut ${vehicle.statut}`);
         const status = getVehicleStatusPresentation(vehicle.statut);
@@ -538,7 +643,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         addRecentSearch(matricule, String(vehicle.statut || '').trim().toLowerCase());
         bindActionButtons(vehicle);
-        setVehicleView(section, vehicle, documents);
+        setVehicleView(section, vehicle, documents, owner);
     });
 
     renderRecentSearches();

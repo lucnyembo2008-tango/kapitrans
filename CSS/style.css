@@ -5115,12 +5115,12 @@ body:not(.login-body):not(.admin-body):not(.register-body) > * {
 .result-doc-list { display: grid; gap: 8px; }
 .result-doc-item { justify-content: space-between; flex-wrap: wrap; padding: 11px 0; border-bottom: 1px solid #2a3741; color: #dce9f1; font-size: 13px; }
 .result-doc-meta { color: #9db0bc; font-size: 12px; }
-.result-doc-status { margin-left: auto; font-size: 12px; font-weight: 700; white-space: nowrap; }
-.result-doc-status-valid { color: #34d399; }
-.result-doc-status-expired,
-.result-doc-status-missing { color: #fb7185; }
+.result-doc-status { margin-left: auto; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.result-doc-status-valid { background: rgba(16, 185, 129, .16); color: #34d399; }
+.result-doc-status-expired { background: rgba(244, 63, 94, .16); color: #fb7185; }
+.result-doc-status-missing { background: rgba(148, 163, 184, .18); color: #cbd5e1; }
 .result-doc-status-expiring,
-.result-doc-status-unknown { color: #fbbf24; }
+.result-doc-status-unknown { background: rgba(245, 158, 11, .16); color: #fbbf24; }
 .result-doc-expiry { margin-left: auto; color: #8ea7b9; }
 
 .result-info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 20px; }
@@ -6444,6 +6444,12 @@ body.admin-body.theme-light .profile-header,
 body.admin-body.theme-light .profile-section {
     border-color: #dce5ee;
 }
+
+body.admin-body.theme-light .result-doc-status-valid { color: #047857; }
+body.admin-body.theme-light .result-doc-status-expired { color: #be123c; }
+body.admin-body.theme-light .result-doc-status-missing { color: #475569; }
+body.admin-body.theme-light .result-doc-status-expiring,
+body.admin-body.theme-light .result-doc-status-unknown { color: #b45309; }
 
 body.admin-body.theme-light .map-sidebar {
     border-color: #dce5ee;
